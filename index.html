@@ -35,6 +35,7 @@ small{display:block;margin-top:14px;opacity:.6}
  .mode canvas{max-width:160px}.mode{padding:8px}.mode b{font-size:15px}.mode .go{font-size:14px;padding:7px 18px}
  .go{font-size:16px;padding:9px 26px}.row{padding:6px 10px;margin:5px 0}
 }
+.go.sm{font-size:14px;padding:8px 16px;margin:4px}.mrow{margin-top:8px}.crow{text-align:left;margin:10px 0}.crow div{display:flex;justify-content:space-between}.crow input{width:100%}.crow small{opacity:.7;display:block}.qm{display:none;margin-top:8px;font-size:13px;color:#ffd166}
 .go.pr{background:linear-gradient(90deg,#8a1f2e,#e63946)}
 #bS{pointer-events:auto;position:absolute;right:16px;bottom:34px;width:96px;height:96px;border-radius:50%;border:2px solid #ffffff77;background:#ff7a5966;color:#fff;font-weight:800;font-size:13px;touch-action:none}
 </style>
@@ -56,6 +57,13 @@ small{display:block;margin-top:14px;opacity:.6}
   <div style="opacity:.85;margin:4px 0 10px">Kies je schip</div>
   <div class="modes"><div class="mode"><canvas id="thC" width="560" height="220"></canvas><b>🚢 Vrachtschip</b><button class="go" id="start">▶ VAREN</button></div>
   <div class="mode"><canvas id="thP" width="560" height="220"></canvas><b>☠ Piraat</b><button class="go pr" id="startP">▶ KAPEN</button></div></div>
+  <div class="mrow"><button class="go sm" id="cfgBtn">⚙ Instellingen</button><button class="go sm" id="quitBtn">⏻ App sluiten</button></div><div class="qm"></div>
+</div></div>
+<div class="ov" id="cfg" style="display:none"><div class="box">
+  <h1 style="font-size:30px">Instellingen</h1>
+  <div class="crow"><div><b>Zoekbereik marine</b><span id="seenV"></span></div><input type="range" id="seenI" min="300" max="1200" step="50"><small>Hoe ver een marineschip je ziet (piraat-modus)</small></div>
+  <div class="crow"><div><b>Afkoeltijd gezocht</b><span id="coolV"></span></div><input type="range" id="coolI" min="3" max="30" step="1"><small>Seconden buiten zoekbereik voor 1 gezocht-niveau minder</small></div>
+  <div class="mrow"><button class="go sm" id="cfgReset">Standaard</button><button class="go sm" id="quitBtn2">⏻ App sluiten</button><button class="go" id="cfgBack" style="font-size:16px;padding:9px 24px">Terug</button></div><div class="qm"></div>
 </div></div>
 <div class="ov" id="end" style="display:none"><div class="box">
   <h1>GEZONKEN</h1><div id="res" style="font-size:20px;margin:14px 0"></div>
@@ -134,10 +142,10 @@ const power=()=>lv.speed+lv.shield+lv.cannon+.5*lv.hold,capacity=()=>6+2*lv.hold
 const goal=()=>Math.min(30,9+3*(G.level-1));
 const lvCap=()=>Math.min(10,3+2*(G.level-1)),upCost=(k,l)=>Math.round(UP[k].base*Math.pow(1.5,l)/5)*5;
 const threat=()=>power()*.85+(G.level-1)*1.5;
-const wm=()=>PM()?[1,1,1.25,1.5][G.wanted]:1;
+const wm=()=>PM()?[1,1,1.1,1.3][G.wanted]:1;
 const pirHp=t=>Math.round((40+8*threat())*t.hpM*wm()),pirDmg=t=>Math.min(15,5.5+.4*threat())*t.dmM*wm();
 const pirSpeed=t=>Math.min(maxV()*1.06,BASEV*(1+.05*lv.speed)*(.86+.02*G.level)*t.spM);
-const pirTarget=()=>Math.min(16,Math.max(2,Math.min(12,3+G.level+Math.floor(threat()/3))-(PM()?1:0))+(PM()?[0,0,2,4][G.wanted]:0));
+const pirTarget=()=>Math.min(16,Math.max(2,Math.min(12,3+G.level+Math.floor(threat()/3))-(PM()?1:0))+(PM()?[0,0,1,3][G.wanted]:0));
 const PM=()=>G.mode==='pirate',ET=()=>PM()?NAVY:TYPES;
 const mainType=()=>ET()[(G.level-1)%5];
 const merHp=t=>Math.round((30+6*threat())*t.hpM);
@@ -162,16 +170,16 @@ function breakEngine(){sh.broken=true;sh.sprint=0;sh.sprintCd=0;sh.stress=100;to
   for(let i=0;i<12;i++)parts.push({x:sh.x+rr(-20,20),y:sh.y+rr(-10,10),r:6,l:1.5,m:1.5,g:28,c:'60,60,60'})}
 function startRepair(){G.state='repair';G.repT=0;sh.v=0;if(G.shop)closeShop()}
 function updRepair(dt){const pt=G.repT;G.repT+=dt;if(Math.floor(pt*5)!==Math.floor(G.repT*5))beep(700+Math.random()*400,.04,'square',.03);
-  if(G.repT>=4){sh.broken=false;sh.stress=0;G.state='play';toast('🔧 Motor gerepareerd!',3);beep(660,.15);beep(990,.3)}}
+  if(G.repT>=4){sh.broken=false;sh.stress=0;G.state='play';let clr=false;if(PM()&&sh.docked&&sh.docked.pirate&&G.wanted>0){G.heat=0;G.wanted=0;G.unseenT=0;rebalance();clr=true}toast(clr?'🔧 Motor gerepareerd – je bent niet meer gezocht!':'🔧 Motor gerepareerd!',3.5);beep(660,.15);beep(990,.3)}}
 function hurtShip(n){const s2=Math.min(sh.shield,n);sh.shield-=s2;if(s2>0)sh.shF=.25;const rest=n-s2;if(rest>0){sh.hull-=rest;sh.hit=.3}sh.shT=0}
 function sinkPirate(p){p.sunk=16;const rw=Math.round((35+5*threat())*(1+.08*(G.level-1)));G.money+=rw;G.earned+=rw;floater(p.x,p.y-20,(PM()?'Marineschip gezonken! +$':'Piraat gezonken! +$')+rw,'#ffd166');beep(100,.3,'sawtooth',.08);
   for(let i=0;i<14;i++)parts.push({x:p.x+rr(-12,12),y:p.y+rr(-12,12),r:5,l:1.2,m:1.2,g:24,c:'255,200,120'})}
-const SEEN=650;
+const CFG={seen:650,cool:8};try{Object.assign(CFG,JSON.parse(localStorage.getItem('ev_cfg')||'{}'))}catch(e){}
 const rport=()=>{const a=ports.filter(p=>!p.pirate);return a[Math.floor(Math.random()*a.length)]};
 function markHideout(){let best=null,bs=-1;for(const p of ports){if(p===ports[0])continue;let m=1e9;for(const q of ports)if(q!==p)m=Math.min(m,Math.hypot(p.dx-q.dx,p.dy-q.dy));if(m>bs){bs=m;best=p}}if(best){best.pirate=true;best.name='☠ Piratennest'}}
 const safeNear=(x,y)=>{for(const p of ports)if((!PM()||G.wanted<=1||p.pirate)&&Math.hypot(p.dx-x,p.dy-y)<280)return true;return false};
 function updWanted(){const w=G.heat>=14?3:G.heat>=7?2:G.heat>=1.5?1:0;if(w!==G.wanted){const up=w>G.wanted;G.wanted=w;rebalance();if(up){toast('⭐ Gezocht niveau '+w+' – gewone havens zijn dicht!',3.5);beep(300,.25,'sawtooth',.07)}else if(w===0)toast('Je bent niet meer gezocht',3)}}
-function crime(h){if(!PM())return;if(!pirates.some(p=>p.sunk<=0&&Math.hypot(p.x-sh.x,p.y-sh.y)<SEEN))return;G.heat=Math.min(20,G.heat+h);G.vis=true;updWanted()}
+function crime(h){if(!PM())return;if(!pirates.some(p=>p.sunk<=0&&Math.hypot(p.x-sh.x,p.y-sh.y)<CFG.seen))return;G.heat=Math.min(20,G.heat+h);G.vis=true;updWanted()}
 function fleePort(m){let best=null,bs=1e9;for(const p of ports){if(p.pirate||p===m.skip)continue;const dm=Math.hypot(p.dx-m.x,p.dy-m.y),dp=Math.hypot(p.dx-sh.x,p.dy-sh.y),sc=dm+(dp<dm*1.15?3000:0)-dp*.2;if(sc<bs){bs=sc;best=p}}return best}
 function mkM(x,y){const i=Math.min(4,Math.min(3,G.level-1)+Math.floor(Math.random()*2)),t=MERCH[i],hp=merHp(t),loot=[];
   for(let k=0;k<t.nl;k++){const ty=CARGO[t.lo+Math.floor(Math.random()*(t.hi-t.lo+1))];loot.push({type:ty,size:ty.s,pay:lootPay(ty,t),dest:null})}
@@ -292,7 +300,7 @@ function updShip(dt,I){
   sh.shT+=dt;if(sh.shT>4&&sh.shield<shMax())sh.shield=Math.min(shMax(),sh.shield+(5+1.5*lv.shield)*dt);
   sh.cd-=dt;
   if(lv.cannon>0&&sh.cd<=0){let bp=null,bd=300+25*lv.cannon;
-    for(const p of pirates){if(p.sunk>0)continue;const d=Math.hypot(p.x-sh.x,p.y-sh.y);if(d<bd){bd=d;bp=p}}
+    for(const p of pirates){if(p.sunk>0||(PM()&&!(p.agg>0)))continue;const d=Math.hypot(p.x-sh.x,p.y-sh.y);if(d<bd){bd=d;bp=p}}
     if(PM())for(const p of merch){if(p.sunk>0||p.surr)continue;const d=Math.hypot(p.x-sh.x,p.y-sh.y);if(d<bd){bd=d;bp=p}}
     if(bp){if(PM()&&merch.includes(bp))crime(1.5);if(PM()&&pirates.includes(bp)){G.heat=Math.max(G.heat,1.5);G.vis=true;updWanted()}const lead=bd/430,tx=bp.x+Math.cos(bp.a)*bp.v*lead,ty=bp.y+Math.sin(bp.a)*bp.v*lead,a0=Math.atan2(ty-sh.y,tx-sh.x),n=Math.min(5,1+Math.floor(lv.cannon/2));
       for(let i=0;i<n;i++){const a=a0+(i-(n-1)/2)*.1+rr(-.03,.03);balls.push({x:sh.x+Math.cos(a)*30,y:sh.y+Math.sin(a)*30,vx:Math.cos(a)*430,vy:Math.sin(a)*430,l:1.1,d:10+3*lv.cannon,own:1})}
@@ -344,10 +352,11 @@ function sink(){
 }
 function updPirate(p,dt){
   if(p.sunk>0){p.sunk-=dt;if(p.sunk<=0)Object.assign(p,spawnPirate(1400));return}
+  if(p.agg>0)p.agg-=dt;
   const dx=sh.x-p.x,dy=sh.y-p.y,d=Math.hypot(dx,dy),safe=safeNear(sh.x,sh.y)||G.state!=='play'||(PM()&&G.wanted===0);
   let want=p.a,spd=95;
   if(p.flee>0){p.flee-=dt;want=Math.atan2(-dy,-dx);spd=pirSpeed(p.type)+10;p.chase=false}
-  else if(!safe&&(d<700||(p.chase&&d<1150))){p.chase=true;want=Math.atan2(dy,dx);spd=pirSpeed(p.type)}
+  else if(!safe&&(d<(PM()?CFG.seen:700)||(p.chase&&d<(PM()?CFG.seen*1.7:1150)))){p.chase=true;want=Math.atan2(dy,dx);spd=pirSpeed(p.type)}
   else{p.chase=false;if(!p.wp||Math.hypot(p.wp.x-p.x,p.wp.y-p.y)<140){p.wp={x:rr(200,WS-200),y:rr(200,WS-200)}}want=Math.atan2(p.wp.y-p.y,p.wp.x-p.x)}
   for(const q of ports){if(PM()&&G.wanted>1&&!q.pirate)continue;const pd=Math.hypot(p.x-q.dx,p.y-q.dy);if(pd<330){want=Math.atan2(p.y-q.dy,p.x-q.dx);spd=130;p.flee=Math.max(p.flee,0)}}
   const lx=p.x+Math.cos(p.a)*85,ly=p.y+Math.sin(p.a)*85,h=islandHit(lx,ly,40);
@@ -360,11 +369,12 @@ function updPirate(p,dt){
   p.fireCd-=dt;
   const T=p.type;
   if(p.chase&&d<300&&p.fireCd<=0){
-    p.fireCd=rr(2.2,3.4)*Math.max(.55,1-.025*threat())*T.fM*(PM()?[1,1,.85,.7][G.wanted]:1);
+    p.agg=8;p.fireCd=rr(2.2,3.4)*Math.max(.55,1-.025*threat())*T.fM*(PM()?[1,1,.93,.8][G.wanted]:1);
     const lead=d/330,tx=sh.x+Math.cos(sh.a)*sh.v*lead,ty=sh.y+Math.sin(sh.a)*sh.v*lead,a0=Math.atan2(ty-p.y,tx-p.x),spr=Math.max(.05,.12-.006*threat());
     for(let i=0;i<T.vol;i++){const a=a0+(i-(T.vol-1)/2)*.14+rr(-1,1)*spr;balls.push({x:p.x+Math.cos(a)*20*T.size,y:p.y+Math.sin(a)*20*T.size,vx:Math.cos(a)*330,vy:Math.sin(a)*330,l:1.1,d:pirDmg(T)})}
     beep(120,.12,'square',.04);parts.push({x:p.x+Math.cos(a0)*22*T.size,y:p.y+Math.sin(a0)*22*T.size,r:6,l:.4,m:.4,g:14,c:'200,200,200'})}
   if(d<44*T.size){
+    p.agg=8;
     if(sh.v>100&&p.ramCd<=0){p.hp-=sh.v*.22;p.ramCd=1;p.hitT=.2;hurtShip(6*T.size);addStress(18*T.size);sh.v*=.6;G.shake=8;beep(100,.2,'sawtooth',.08);if(p.hp<=0)sinkPirate(p);return}
     hurtShip((6+.3*threat())*dt*T.dmM);addStress(6*dt);G.shake=Math.max(G.shake,3);
     if(sh.cargo.length){p.board+=dt;if(p.board>T.boardT){sh.cargo.sort((x,y)=>y.pay-x.pay);const st=sh.cargo.shift();toast(PM()?'⚓ Marine nam buit in beslag: '+st.type.n+'!':'☠ Piraten stalen je '+st.type.n+'!',3.5);p.board=0;p.flee=7;beep(110,.5,'sawtooth',.08)}}
@@ -377,9 +387,11 @@ function update(dt){
   for(const p of pirates)updPirate(p,dt);
   if(PM()){for(const m of merch)updMerch(m,dt);while(G.state==='play'&&merch.length<merTarget())merch.push(spawnM(1300))}
   while(G.state==='play'&&pirates.length<pirTarget())pirates.push(spawnPirate(PM()&&G.wanted>0?900:1500));
-  if(PM()&&G.state==='play'){const seen=pirates.some(p=>p.sunk<=0&&Math.hypot(p.x-sh.x,p.y-sh.y)<SEEN);G.vis=seen;
+  if(PM()&&G.state==='play'){const seen=pirates.some(p=>p.sunk<=0&&Math.hypot(p.x-sh.x,p.y-sh.y)<CFG.seen);G.vis=seen;
     if(seen)G.unseenT=0;else G.unseenT=(G.unseenT||0)+dt;
-    if(G.heat>0){if(G.wanted===0)G.heat=Math.max(0,G.heat-.6*dt);else if(!seen&&G.unseenT>8&&!sh.docked)G.heat=Math.max(0,G.heat-.3*dt)}updWanted();
+    if(G.wanted===0){if(G.heat>0)G.heat=Math.max(0,G.heat-.6*dt)}
+    else if(!seen&&G.unseenT>=CFG.cool){G.unseenT=0;G.heat=Math.min(G.heat,[0,1.5,7,14][G.wanted]-.01)}
+    updWanted();
     if(pirates.length>pirTarget()){let fi=-1,fd=1500;pirates.forEach((p,i)=>{const dd=Math.hypot(p.x-sh.x,p.y-sh.y);if(dd>fd){fd=dd;fi=i}});if(fi>=0)pirates.splice(fi,1)}}
   for(const p of pirates){p.hitT=Math.max(0,p.hitT-dt);p.ramCd=Math.max(0,p.ramCd-dt)}sh.shF=Math.max(0,sh.shF-dt);
   if(!PM())for(const p of ports){if(p.cargo.length<3){p.t-=dt;if(p.t<=0){newCargo(p);p.t=rr(3,7)}}}
@@ -573,7 +585,7 @@ function hud(){
   let ptw=0;for(const t2 of lines)ptw=Math.max(ptw,ctx.measureText(t2).width);ptw+=16;
   const pnx=land?ms+20:10,pny=land?10:142,pnh=8+lines.length*18;
   const RC=(x,y,w,h)=>({x:x*hs,y:y*hs,w:w*hs,h:h*hs});
-  const mmR=RC(10,10,ms,ms),stR=RC(W2-240,0,240,PM()?218:180),pnR=lines.length?RC(pnx,pny,ptw,pnh):null;
+  const mmR=RC(10,10,ms,ms),stR=RC(W2-240,0,240,PM()?232:180),pnR=lines.length?RC(pnx,pny,ptw,pnh):null;
   const blk=[mmR,stR];if(pnR)blk.push(pnR);
   if(touchUI.style.display==='block')for(const el of [jz,bS]){const b=el.getBoundingClientRect();blk.push({x:b.left,y:b.top,w:b.width,h:b.height})}
   if(shopVis){const b=bShop.getBoundingClientRect();blk.push({x:b.left,y:b.top,w:b.width,h:b.height})}
@@ -587,13 +599,18 @@ function hud(){
       for(const f of [1,.85,.7,.55,.4,1.25,1.45]){cx=clamp(W/2+Math.cos(a)*R0*f,26,W-26);cy=clamp(H/2+Math.sin(a)*R0*f,26,H-34);if(!hit(cx-24,cy-20,48,48))break}
       ctx.save();ctx.translate(cx,cy);ctx.rotate(a);ctx.fillStyle='#ffd166';ctx.beginPath();ctx.moveTo(16,0);ctx.lineTo(-9,-10);ctx.lineTo(-9,10);ctx.fill();ctx.restore();ctx.fillStyle='#fff';ctx.font='700 11px system-ui';ctx.textAlign='center';ctx.fillText(Math.round(d/10)+' m',cx,cy+24)}}
   ctx.save();ctx.scale(hs,hs);
-  // minimap
-  const mx=10,my=10,k=ms/WS;ctx.fillStyle='rgba(6,40,70,.82)';ctx.fillRect(mx,my,ms,ms);ctx.strokeStyle='#fff8';ctx.lineWidth=2;ctx.strokeRect(mx,my,ms,ms);
-  for(const o of islands){ctx.fillStyle=o.pal.g1;ctx.beginPath();ctx.arc(mx+o.x*k,my+o.y*k,Math.max(3,o.r*k*1.05),0,TAU);ctx.fill()}
-  for(const p of ports){const px=mx+p.dx*k,py=my+p.dy*k,isT=PM()?sh.cargo.length>0:sh.cargo.some(c=>c.dest===p);ctx.fillStyle=p.pirate?'#c77dff':isT?'#2bd9fe':p.cargo.length?'#ffd166':'#fff';ctx.beginPath();ctx.arc(px,py,isT?5:3.5,0,TAU);ctx.fill()}
-  for(const p of pirates)if(!p.sunk&&Math.hypot(p.x-sh.x,p.y-sh.y)<1800){ctx.fillStyle=PM()?'#4aa3ff':'#ff3b3b';ctx.beginPath();ctx.arc(mx+p.x*k,my+p.y*k,2.8,0,TAU);ctx.fill()}
-  if(PM())for(const m of merch)if(!m.sunk){ctx.fillStyle=m.surr?'#fff':'#ffd166';ctx.fillRect(mx+m.x*k-2,my+m.y*k-2,4,4)}
-  ctx.save();ctx.translate(mx+sh.x*k,my+sh.y*k);ctx.rotate(sh.a);ctx.fillStyle='#e00';ctx.beginPath();ctx.moveTo(6,0);ctx.lineTo(-4,-4);ctx.lineTo(-4,4);ctx.fill();ctx.restore();
+  // minimap (rond)
+  const mcx=10+ms/2,mcy=10+ms/2,k=ms/WS*.707,MX=x=>mcx+(x-WS/2)*k,MY=y=>mcy+(y-WS/2)*k;
+  ctx.save();ctx.beginPath();ctx.arc(mcx,mcy,ms/2,0,TAU);ctx.fillStyle='rgba(6,40,70,.82)';ctx.fill();ctx.clip();
+  for(const o of islands){ctx.fillStyle=o.pal.g1;ctx.beginPath();ctx.arc(MX(o.x),MY(o.y),Math.max(3,o.r*k*1.05),0,TAU);ctx.fill()}
+  for(const p of ports){const px=MX(p.dx),py=MY(p.dy),isT=PM()?sh.cargo.length>0:sh.cargo.some(c=>c.dest===p);ctx.fillStyle=p.pirate?'#c77dff':isT?'#2bd9fe':p.cargo.length?'#ffd166':'#fff';ctx.beginPath();ctx.arc(px,py,isT?5:3.5,0,TAU);ctx.fill()}
+  const hunted=PM()&&G.wanted>0;
+  for(const p of pirates)if(!p.sunk&&(hunted||Math.hypot(p.x-sh.x,p.y-sh.y)<1800)){
+    if(hunted){ctx.strokeStyle='rgba(255,100,100,.7)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(MX(p.x),MY(p.y),CFG.seen*k,0,TAU);ctx.stroke()}
+    ctx.fillStyle=PM()?'#4aa3ff':'#ff3b3b';ctx.beginPath();ctx.arc(MX(p.x),MY(p.y),2.8,0,TAU);ctx.fill()}
+  if(PM())for(const m of merch)if(!m.sunk){ctx.fillStyle=m.surr?'#fff':'#ffd166';ctx.fillRect(MX(m.x)-2,MY(m.y)-2,4,4)}
+  ctx.save();ctx.translate(MX(sh.x),MY(sh.y));ctx.rotate(sh.a);ctx.fillStyle='#e00';ctx.beginPath();ctx.moveTo(6,0);ctx.lineTo(-4,-4);ctx.lineTo(-4,4);ctx.fill();ctx.restore();
+  ctx.restore();ctx.strokeStyle='#fff8';ctx.lineWidth=2;ctx.beginPath();ctx.arc(mcx,mcy,ms/2,0,TAU);ctx.stroke();
   // stats
   const rx=W2-12;ctx.textAlign='right';ctx.font='800 24px system-ui';ctx.fillStyle='#000a';ctx.fillText('$'+G.money,rx+1,36);ctx.fillStyle='#8dff9b';ctx.fillText('$'+G.money,rx,35);
   const bar=(y,v,col,lab)=>{const bw=120;ctx.fillStyle='#0008';ctx.fillRect(rx-bw,y,bw,10);ctx.fillStyle=col;ctx.fillRect(rx-bw,y,bw*clamp(v,0,1),10);ctx.font='700 9px system-ui';ctx.fillStyle='#fff';ctx.textAlign='right';ctx.fillText(lab,rx-bw-5,y+9)};
@@ -603,11 +620,21 @@ function hud(){
   if(lines.length){ctx.textAlign='left';ctx.font='700 13px system-ui';ctx.fillStyle='#000b';ctx.fillRect(pnx,pny,ptw,pnh);lines.forEach((t2,i)=>{ctx.fillStyle=i?'#ffd166':'#fff';ctx.fillText(t2,pnx+8,pny+17+i*18)})}
   ctx.textAlign='right';if(G.warn&&Math.floor(G.t*4)%2===0){ctx.font='800 18px system-ui';ctx.fillStyle='#ff4d4d';ctx.fillText((PM()?'⚓ MARINE!':'☠ PIRATEN!'),rx,146)}
   if(sh.broken&&Math.floor(G.t*3)%2===0){ctx.font='800 14px system-ui';ctx.fillStyle='#ffb703';ctx.fillText('⚠ MOTORPANNE – naar een haven!',rx,168)}
-  if(PM()){ctx.textAlign='right';ctx.font='800 11px system-ui';ctx.fillStyle='#fff';ctx.fillText('GEZOCHT',rx,188);const on=G.wanted===0||G.vis||Math.floor(G.t*3)%2===0;ctx.font='800 22px system-ui';for(let i=0;i<3;i++){ctx.fillStyle=i<G.wanted?(on?'#ffd166':'#7a6320'):'rgba(255,255,255,.3)';ctx.fillText('★',rx-(2-i)*24,210)}}
+  if(PM()){ctx.textAlign='right';ctx.font='800 11px system-ui';ctx.fillStyle='#fff';ctx.fillText('GEZOCHT',rx,188);const on=G.wanted===0||G.vis||Math.floor(G.t*3)%2===0;ctx.font='800 22px system-ui';for(let i=0;i<3;i++){ctx.fillStyle=i<G.wanted?(on?'#ffd166':'#7a6320'):'rgba(255,255,255,.3)';ctx.fillText('★',rx-(2-i)*24,210)}if(G.wanted>0&&!G.vis){ctx.font='700 10px system-ui';ctx.fillStyle='#fff';ctx.fillText('uit zicht: '+Math.max(0,Math.ceil(CFG.cool-(G.unseenT||0)))+' s',rx,224)}}
   ctx.restore();ctx.textAlign='center';
   if(tr){ctx.globalAlpha=clamp(G.toastT,0,1);ctx.font='700 16px system-ui';ctx.fillStyle='#000c';ctx.fillRect(tr.x,tr.y,tr.w,32);ctx.fillStyle='#fff';ctx.fillText(G.toast,W/2,tr.y+21);ctx.globalAlpha=1}
   if(sh.hit>0){const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,Math.max(W,H)*.7);g.addColorStop(0,'rgba(200,0,0,0)');g.addColorStop(1,'rgba(200,0,0,.45)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
 }
+const E$=id=>document.getElementById(id);
+function saveCfg(){try{localStorage.setItem('ev_cfg',JSON.stringify(CFG))}catch(e){}}
+function syncCfg(){E$('seenI').value=CFG.seen;E$('seenV').textContent=CFG.seen+' m';E$('coolI').value=CFG.cool;E$('coolV').textContent=CFG.cool+' s'}
+E$('seenI').addEventListener('input',()=>{CFG.seen=+E$('seenI').value;saveCfg();syncCfg()});
+E$('coolI').addEventListener('input',()=>{CFG.cool=+E$('coolI').value;saveCfg();syncCfg()});
+E$('cfgReset').addEventListener('click',()=>{CFG.seen=650;CFG.cool=8;saveCfg();syncCfg()});
+E$('cfgBtn').addEventListener('click',()=>{E$('menu').style.display='none';E$('cfg').style.display='flex';syncCfg()});
+E$('cfgBack').addEventListener('click',()=>{E$('cfg').style.display='none';E$('menu').style.display='flex'});
+function quitApp(){try{window.close()}catch(e){}setTimeout(()=>{document.querySelectorAll('.qm').forEach(q=>{q.style.display='block';q.textContent='Sluiten lukt niet vanuit de browser. Sluit de app zelf: veeg hem weg uit je recente apps of sluit het tabblad.'})},400)}
+E$('quitBtn').addEventListener('click',quitApp);E$('quitBtn2').addEventListener('click',quitApp);
 const SPL={on:true,t:0,t0:undefined};
 function thumbs(){const main=ctx,sc=lv.cannon;
   for(const [id,pir] of [['thC',0],['thP',1]]){const c=document.getElementById(id);if(!c||!c.getContext)continue;ctx=c.getContext('2d');ctx.setTransform(2,0,0,2,0,0);
@@ -617,8 +644,8 @@ function thumbs(){const main=ctx,sc=lv.cannon;
     if(pir){lv.cannon=4;drawPirateSelf(150,56,0,1,1.05,[{type:CARGO[0],size:1},{type:CARGO[1],size:2}],0,false)}
     else{lv.cannon=0;drawShip(150,56,0,1,1.05,[{type:CARGO[0],size:1},{type:CARGO[1],size:2},{type:CARGO[2],size:3}],0,false)}}
   ctx=main;lv.cannon=sc}
-function endSplash(){if(!SPL.on||SPL.t<6)return;SPL.on=false;document.getElementById('menu').style.display='flex';thumbs()}
-addEventListener('pointerdown',endSplash);addEventListener('keydown',endSplash);
+function endSplash(){if(!SPL.on)return;SPL.on=false;document.getElementById('menu').style.display='flex';thumbs()}
+addEventListener('click',endSplash);addEventListener('keydown',endSplash);
 function drawSplash(){
   const t=1.4,ts=SPL.t,W=cw/DPR,H=ch/DPR,k=Math.min(W,H)/430;ctx.setTransform(DPR,0,0,DPR,0,0);
   const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#16a3d8');g.addColorStop(1,'#08487c');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
@@ -644,8 +671,8 @@ function drawSplash(){
   const tg=ctx.createLinearGradient(W/2-200*k,0,W/2+200*k,0);tg.addColorStop(0,'#ffd166');tg.addColorStop(.5,'#ff7a59');tg.addColorStop(1,'#2bd9fe');
   ctx.fillStyle='#0006';ctx.fillText('EILANDVAARDER',W/2+2,H*.17+2);ctx.fillStyle=tg;ctx.fillText('EILANDVAARDER',W/2,H*.17);
   ctx.font='700 '+Math.round(16*k)+'px system-ui';ctx.fillStyle='#fff';ctx.fillText('🚢 Vrachtschip  vs  ☠ Piraten',W/2,H*.17+28*k);
-  const bw=Math.min(W*.6,260);ctx.fillStyle='#0006';ctx.fillRect(W/2-bw/2,H*.93,bw,8);ctx.fillStyle='#ffb703';ctx.fillRect(W/2-bw/2,H*.93,bw*clamp(ts/6,0,1),8);
-  if(ts>=6&&Math.floor(ts*2)%2===0){ctx.font='800 '+Math.round(18*k)+'px system-ui';ctx.fillStyle='#fff';ctx.fillText('Tik of druk een toets om te starten',W/2,H*.9)}
+  
+  if(Math.floor(ts*2)%2===0){ctx.font='800 '+Math.round(18*k)+'px system-ui';ctx.fillStyle='#fff';ctx.fillText('Tik of druk een toets om te starten',W/2,H*.9)}
   const fa=ts<.5?1-ts/.5:0;if(fa>0){ctx.fillStyle='rgba(0,0,0,'+fa.toFixed(2)+')';ctx.fillRect(0,0,W,H)}
 }
 reset();G.state='menu';
