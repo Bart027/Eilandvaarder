@@ -402,19 +402,26 @@ function updPirate(p,dt){
     if(sh.cargo.length){p.board+=dt;if(p.board>T.boardT){sh.cargo.sort((x,y)=>y.pay-x.pay);const st=sh.cargo.shift();toast(PM()?'⚓ Marine nam buit in beslag: '+st.type.n+'!':'☠ Piraten stalen je '+st.type.n+'!',3.5);p.board=0;p.flee=7;beep(110,.5,'sawtooth',.08)}}
   }else p.board=Math.max(0,p.board-dt);
 }
-function collideShips(){
-  const L=[{o:sh,r:22,w:1.3,me:1}];
-  for(const p of pirates)if(p.sunk<=0)L.push({o:p,r:22+17*p.type.size-5,w:1});
-  if(PM())for(const m of merch)if(m.sunk<=0)L.push({o:m,r:22+17*m.type.size-5,w:1});
+function collideShips(dt){
+  const L=[{o:sh,r:22,w:1.6,me:1}];
+  for(const p of pirates)if(p.sunk<=0)L.push({o:p,r:22+17*p.type.size-5,w:p.type.size*p.type.size});
+  if(PM())for(const m of merch)if(m.sunk<=0)L.push({o:m,r:22+17*m.type.size-5,w:m.type.size*m.type.size});
+  for(const E of L){const o=E.o;if(o.bx||o.by){o.x+=o.bx*dt;o.y+=o.by*dt;const f=Math.exp(-2.5*dt);o.bx*=f;o.by*=f;if(Math.abs(o.bx)+Math.abs(o.by)<1)o.bx=o.by=0}}
   for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){
     const A=L[i],B=L[j],dx=B.o.x-A.o.x,dy=B.o.y-A.o.y,d=Math.hypot(dx,dy)||.01,ov=A.r+B.r-d;if(ov<=0)continue;
     const nx=dx/d,ny=dy/d,wa=B.w/(A.w+B.w),wb=A.w/(A.w+B.w);
+    // zwaar schip geeft minder mee: verschuiving en wegduwen verhouden zich omgekeerd tot massa
     A.o.x-=nx*ov*wa;A.o.y-=ny*ov*wa;B.o.x+=nx*ov*wb;B.o.y+=ny*ov*wb;
+    const va=A.me?sh.v:(A.o.v||0),vb=B.me?sh.v:(B.o.v||0);
+    const ca=A.me?Math.cos(sh.a-Math.atan2(dy,dx)):Math.cos((A.o.a||0)-Math.atan2(dy,dx)),cb=B.me?Math.cos(sh.a-Math.atan2(dy,dx)):Math.cos((B.o.a||0)-Math.atan2(dy,dx));
+    const rel=Math.max(0,va*ca-vb*cb);                // aanrijsnelheid langs de botsrichting
+    const push=Math.min(90,12+rel*.45);               // stootsnelheid die het lichtere schip meekrijgt
+    if(!A.me){A.o.bx=(A.o.bx||0)-nx*push*wa;A.o.by=(A.o.by||0)-ny*push*wa}
+    if(!B.me){B.o.bx=(B.o.bx||0)+nx*push*wb;B.o.by=(B.o.by||0)+ny*push*wb}
     const pl=A.me?B:(B.me?A:null);
-    if(pl){const me=pl===A?B:A,ot=pl,close=sh.v*Math.cos(sh.a-Math.atan2(ot.o.y-sh.y,ot.o.x-sh.x));
-      if(close>40&&(G.bumpT||0)<=G.t){G.bumpT=G.t+.5;G.shake=Math.max(G.shake,5);beep(120,.1,'square',.06)}
-      sh.v*=.93;if(ot.o.v!==undefined)ot.o.v*=.9}
-    else{if(A.o.v!==undefined)A.o.v*=.95;if(B.o.v!==undefined)B.o.v*=.95}}
+    if(pl){if(rel>40&&(G.bumpT||0)<=G.t){G.bumpT=G.t+.5;G.shake=Math.max(G.shake,5);beep(120,.1,'square',.06)}
+      sh.v*=1-.12*(pl.w/(pl.w+1.6))*2;if(pl.o.v!==undefined)pl.o.v*=.92}
+    else{if(A.o.v!==undefined)A.o.v*=.96;if(B.o.v!==undefined)B.o.v*=.96}}
 }
 function update(dt){
   G.t+=dt;G.toastT-=dt;G.shake=Math.max(0,G.shake-dt*14);
@@ -422,7 +429,7 @@ function update(dt){
   if(G.state==='play')updShip(dt,I);else if(G.state==='over'){sh.v*=.97}else if(G.state==='repair')updRepair(dt);else if(G.state==='hide')updHide(dt);
   for(const p of pirates)updPirate(p,dt);
   if(PM()){for(const m of merch)updMerch(m,dt);while(G.state==='play'&&merch.length<merTarget())merch.push(spawnM(1300))}
-  if(G.state==='play')collideShips();
+  if(G.state==='play')collideShips(dt);
   while(G.state==='play'&&pirates.length<pirTarget())pirates.push(spawnPirate(PM()&&G.wanted>0?900:1500));
   if(PM()&&G.state==='play'){const seen=pirates.some(p=>p.sunk<=0&&Math.hypot(p.x-sh.x,p.y-sh.y)<CFG.seen);G.vis=seen;
     if(seen)G.unseenT=0;else G.unseenT=(G.unseenT||0)+dt;
