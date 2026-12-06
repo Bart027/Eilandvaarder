@@ -236,7 +236,7 @@ function updMerch(m,dt){
   if(!m.surr&&d<44*T.size&&sh.v>100&&m.ramCd<=0){crime(3);m.hp-=sh.v*.22;m.ramCd=1;m.hitT=.2;m.slow=3;hurtShip(5*T.size);addStress(14*T.size);sh.v*=.65;G.shake=8;beep(100,.2,'sawtooth',.08);if(m.hp<=m.maxhp*.35)surrender(m)}
   if(m.surr&&d<95&&sh.v<90){m.board+=dt;if(m.board>=2.2)lootShip(m)}else m.board=Math.max(0,m.board-dt*2);
 }
-function reset(mode){G.paused=false;if(mode)G.mode=mode;
+function reset(mode){G.paused=false;G.retry=0;if(mode)G.mode=mode;
   G.level=1;G.lvDeliv=0;G.heat=0;G.wanted=0;genWorld(1);if(PM())markHideout();setAtk(true);
   lv.speed=lv.shield=lv.hold=0;lv.cannon=PM()?1:0;sh.shield=0;sh.shT=0;sh.cd=1;G.earned=0;G.shop=false;
   const p=ports[0];sh.x=p.dx;sh.y=p.dy;sh.a=p.a+Math.PI;sh.v=0;sh.hull=100;sh.cargo=[];sh.broken=false;sh.stress=0;sh.sprint=0;sh.sprintCd=0;sh.en=3;sh.sprintLock=0;sh.dockT=0;
@@ -297,7 +297,7 @@ document.getElementById('startP').addEventListener('click',()=>{document.getElem
 document.getElementById('toMenu').addEventListener('click',()=>{E$('resRow').style.display='none';document.getElementById('end').style.display='none';document.getElementById('menu').style.display='flex';G.state='menu';thumbs()});
 document.getElementById('lvGo').addEventListener('click',()=>startLevel(G.level+1));
 document.getElementById('lvShop').addEventListener('click',openShop);
-document.getElementById('again').addEventListener('click',()=>{document.getElementById('end').style.display='none';reset()});
+document.getElementById('again').addEventListener('click',()=>{document.getElementById('end').style.display='none';if((G.retry||0)<2){G.retry=(G.retry||0)+1;G.paused=false;startLevel(G.level,true)}else reset()});
 
 /* ---------- logica ---------- */
 function updShip(dt,I){
@@ -358,8 +358,8 @@ function levelDone(){
   document.getElementById('lvD').innerHTML='Bonus: <b>+$'+bonus+'</b><br>Volgend: <b>Level '+nx+'</b> met nieuwe eilanden en <b>'+nt.n+'</b>.<br>Upgrade-limiet wordt <b>niveau '+cap+'</b>.<br><small style="opacity:.7">Upgrade eerst in de werf als je wilt.</small>';
   document.getElementById('lvl').style.display='flex';beep(660,.15);beep(880,.2);beep(1175,.35);
 }
-function startLevel(n){
-  document.getElementById('lvl').style.display='none';
+function startLevel(n,keep){
+  document.getElementById('lvl').style.display='none';if(!keep)G.retry=0;
   G.level=n;G.lvDeliv=0;G.heat=0;G.wanted=0;genWorld(n);if(PM())markHideout();for(const q of ports){q.cargo=[];q.t=rr(.5,3)}
   const p=ports[0];sh.x=p.dx;sh.y=p.dy;sh.a=p.a+Math.PI;sh.v=0;sh.hull=100;sh.shield=shMax();sh.cargo=[];sh.broken=false;sh.stress=0;sh.dockT=0;sh.docked=null;
   pirates.length=0;balls.length=0;parts.length=0;floats.length=0;G.state='play';
@@ -369,7 +369,7 @@ function startLevel(n){
 function sink(){
   G.state='over';G.best=Math.max(G.best,G.earned);
   for(let i=0;i<30;i++){parts.push({x:sh.x+rr(-30,30),y:sh.y+rr(-15,15),r:6,l:1.6,m:1.6,g:30,c:'255,140,40'})}
-  document.getElementById('res').innerHTML='Verdiend: <b>$'+G.earned+'</b><br>'+(PM()?'Schepen gekaapt: ':'Leveringen: ')+G.deliv;
+  const left=2-(G.retry||0);document.getElementById('res').innerHTML='Verdiend: <b>$'+G.earned+'</b><br>'+(PM()?'Schepen gekaapt: ':'Leveringen: ')+G.deliv+'<br><small style="font-size:14px;opacity:.8">'+(left>0?'Level '+G.level+' opnieuw proberen: nog '+left+'x':'Geen pogingen meer in level '+G.level+' – terug naar het begin')+'</small>';document.getElementById('again').textContent=left>0?'↻ Level '+G.level+' opnieuw':'↻ Opnieuw vanaf begin';
   setTimeout(()=>{document.getElementById('end').style.display='flex'},900);
 }
 function updPirate(p,dt){
