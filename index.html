@@ -179,14 +179,14 @@ function spawnPirate(minD){
   return mkP(WS/2+300,WS/2);
 }
 function addStress(n){if(sh.broken)return;sh.stress+=n;sh.stT=0;if(sh.stress>=100)breakEngine()}
-function breakEngine(){sh.broken=true;sh.sprint=0;sh.sprintCd=0;sh.stress=100;toast('⚠ MOTORPANNE! Halve kracht – vaar naar een haven voor reparatie',5);beep(90,.6,'sawtooth',.09);G.shake=10;
+function breakEngine(){sh.broken=true;sh.sprint=0;sh.sprintCd=0;sh.stress=100;toast(PM()?'⚠ ZEIL STUK! Halve kracht – vaar naar een haven voor reparatie':'⚠ MOTORPANNE! Halve kracht – vaar naar een haven voor reparatie',5);beep(90,.6,'sawtooth',.09);G.shake=10;
   for(let i=0;i<12;i++)parts.push({x:sh.x+rr(-20,20),y:sh.y+rr(-10,10),r:6,l:1.5,m:1.5,g:28,c:'60,60,60'})}
 function startRepair(){G.state='repair';G.repT=0;sh.v=0;if(G.shop)closeShop()}
 function startHide(){G.state='hide';G.hideT=0;sh.v=0;if(G.shop)closeShop()}
 function updHide(dt){const pt=G.hideT;G.hideT+=dt;if(Math.floor(pt*2)!==Math.floor(G.hideT*2))beep(180+Math.random()*60,.05,'sine',.02);
   if(G.hideT>=8){G.state='play';G.heat=0;G.wanted=0;G.unseenT=0;G.vis=false;rebalance();toast('🏴 Je bent ondergedoken – je wordt niet meer gezocht!',3.5);beep(660,.15);beep(990,.3)}}
 function updRepair(dt){const pt=G.repT;G.repT+=dt;if(Math.floor(pt*5)!==Math.floor(G.repT*5))beep(700+Math.random()*400,.04,'square',.03);
-  if(G.repT>=4){sh.broken=false;sh.stress=0;G.state='play';let clr=false;if(PM()&&sh.docked&&sh.docked.pirate&&G.wanted>0){G.heat=0;G.wanted=0;G.unseenT=0;rebalance();clr=true}toast(clr?'🔧 Motor gerepareerd – je bent niet meer gezocht!':'🔧 Motor gerepareerd!',3.5);beep(660,.15);beep(990,.3)}}
+  if(G.repT>=4){sh.broken=false;sh.stress=0;G.state='play';let clr=false;if(PM()&&sh.docked&&sh.docked.pirate&&G.wanted>0){G.heat=0;G.wanted=0;G.unseenT=0;rebalance();clr=true}toast(clr?(PM()?'🪡 Zeil gerepareerd':'🔧 Motor gerepareerd')+' – je bent niet meer gezocht!':(PM()?'🪡 Zeil gerepareerd!':'🔧 Motor gerepareerd!'),3.5);beep(660,.15);beep(990,.3)}}
 function hurtNavy(n){if(PM()&&G.wanted===1){addStress(n*1.5);sh.hit=.3;sh.shT=0}else hurtShip(n)}
 function hurtShip(n){const s2=Math.min(sh.shield,n);sh.shield-=s2;if(s2>0)sh.shF=.25;const rest=n-s2;if(rest>0){sh.hull-=rest;sh.hit=.3}sh.shT=0}
 function sinkPirate(p){p.sunk=16;const rw=Math.round((35+5*threat())*(1+.08*(G.level-1)));G.money+=rw;G.earned+=rw;floater(p.x,p.y-20,(PM()?'Marineschip gezonken! +$':'Piraat gezonken! +$')+rw,'#ffd166');beep(100,.3,'sawtooth',.08);
@@ -257,13 +257,13 @@ const shopEl=document.getElementById('shop'),shopList=document.getElementById('s
 function pips(n){const cap=lvCap();return '●'.repeat(n)+'○'.repeat(Math.max(0,cap-n))+'·'.repeat(10-cap)}
 function renderShop(){document.getElementById('shopMoney').textContent='Saldo: $'+G.money;
   const lockU=PM()&&G.wanted>0&&sh.docked&&!sh.docked.pirate;
-  const rp=sh.stress>0?'<div class="row"><div><b>🔧 Monteur</b><br><small style="margin:0;opacity:.7">Motorschade: '+Math.round(sh.stress)+'% – blijft tot reparatie (gratis)</small></div><button data-k="repair">REPAREER</button></div>':'';
+  const rp=sh.stress>0?'<div class="row"><div><b>'+(PM()?'🪡 Zeil repareren':'🔧 Monteur')+'</b><br><small style="margin:0;opacity:.7">'+(PM()?'Kogelgaten in het zeil: ':'Motorschade: ')+Math.round(sh.stress)+'% – blijft tot reparatie (gratis)</small></div><button data-k="repair">REPAREER</button></div>':'';
   const hd=(PM()&&sh.docked&&sh.docked.pirate&&G.wanted>0&&G.state==='play')?'<div class="row"><div><b>🏴 Onderduiken</b><br><small style="margin:0;opacity:.7">Schuil 8 s in het nest – daarna word je niet meer gezocht</small></div><button data-k="hide">DUIK ONDER</button></div>':'';
-  shopList.innerHTML=hd+rp+Object.keys(UP).map(k=>{const u=UP[k],l=lv[k],mx=l>=lvCap(),c=mx?0:upCost(k,l),need=Math.ceil((l+1-3)/2)+1;return '<div class="row"><div><b>'+u.ic+' '+u.n+'</b> <span class="pips">'+pips(l)+'</span><br><small style="margin:0;opacity:.7">'+u.d+'</small></div><button data-k="'+k+'" '+(mx||lockU||G.money<c?'disabled':'')+'>'+(lockU?'🔒':mx?(l>=10?'MAX':'🔒 Lvl '+need):'$'+c)+'</button></div>'}).join('')}
+  shopList.innerHTML=hd+rp+Object.keys(UP).map(k=>{const u=UP[k],l=lv[k],mx=l>=lvCap(),c=mx?0:upCost(k,l),need=Math.ceil((l+1-3)/2)+1;return '<div class="row"><div><b>'+(PM()&&k==='speed'?'⛵ Zeilen':u.ic+' '+u.n)+'</b> <span class="pips">'+pips(l)+'</span><br><small style="margin:0;opacity:.7">'+u.d+'</small></div><button data-k="'+k+'" '+(mx||lockU||G.money<c?'disabled':'')+'>'+(lockU?'🔒':mx?(l>=10?'MAX':'🔒 Lvl '+need):'$'+c)+'</button></div>'}).join('')}
 function openShop(){if((G.state!=='play'&&G.state!=='lvl')||!sh.docked)return;G.shop=true;shopEl.style.display='flex';renderShop()}
 function closeShop(){G.shop=false;shopEl.style.display='none'}
 function buy(k){if(k==='hide'){if(PM()&&sh.docked&&sh.docked.pirate&&G.wanted>0&&G.state==='play'){closeShop();startHide()}return}
-  if(k==='repair'){if(sh.docked&&sh.stress>0){if(G.state==='play'){closeShop();startRepair()}else{sh.stress=0;sh.broken=false;toast('🔧 Motor gerepareerd!',2.5);beep(660,.15);renderShop()}}return}
+  if(k==='repair'){if(sh.docked&&sh.stress>0){if(G.state==='play'){closeShop();startRepair()}else{sh.stress=0;sh.broken=false;toast(PM()?'🪡 Zeil gerepareerd!':'🔧 Motor gerepareerd!',2.5);beep(660,.15);renderShop()}}return}
   if(PM()&&G.wanted>0&&sh.docked&&!sh.docked.pirate){toast('Gezocht – hier geen upgrades, alleen repareren',2);return}
   const l=lv[k];if(l>=lvCap())return;const c=upCost(k,l);if(G.money<c)return;G.money-=c;lv[k]++;if(k==='shield')sh.shield=shMax();rebalance();toast(PM()?'Marine en handelaren passen zich aan':'Piraten passen zich aan: '+pirates.length+'× sterker',2);beep(880,.12);renderShop()}
 shopList.addEventListener('click',e=>{const k=e.target&&e.target.dataset&&e.target.dataset.k;if(k)buy(k)});
@@ -550,7 +550,47 @@ function drawHide(t){
   const fa=t<.25?1-t/.25:t>7.7?(t-7.7)/.3:0;if(fa>0){ctx.fillStyle='rgba(0,0,0,'+clamp(fa,0,1).toFixed(2)+')';ctx.fillRect(0,0,VW,VH)}
   ctx.restore();
 }
+function drawSailRepair(t){
+  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#000';ctx.fillRect(0,0,cw,ch);
+  const VW=640,VH=360,k2=Math.min(cw/VW,ch/VH),ox=(cw-VW*k2)/2,oy2=(ch-VH*k2)/2;
+  ctx.save();ctx.translate(ox,oy2);ctx.scale(k2,k2);ctx.beginPath();ctx.rect(0,0,VW,VH);ctx.clip();
+  const g=ctx.createLinearGradient(0,0,0,VH);g.addColorStop(0,'#1b2c55');g.addColorStop(.6,'#e58a4a');g.addColorStop(1,'#12304a');ctx.fillStyle=g;ctx.fillRect(0,0,VW,VH);
+  ctx.fillStyle='#f6d98a';ctx.beginPath();ctx.arc(110,205,34,0,TAU);ctx.fill();
+  ctx.fillStyle='#12304a';ctx.fillRect(0,215,VW,145);
+  ctx.strokeStyle='rgba(255,255,255,.12)';ctx.lineWidth=2;for(let r=0;r<4;r++){ctx.beginPath();for(let x=0;x<=VW;x+=20){const y=232+r*22+Math.sin(x*.03+t*1.5+r)*3;x?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke()}
+  ctx.fillStyle='#5a3a21';ctx.fillRect(0,296,VW,64);ctx.strokeStyle='#3b2514';ctx.lineWidth=2;for(let x=0;x<VW;x+=46){ctx.beginPath();ctx.moveTo(x,296);ctx.lineTo(x-20,360);ctx.stroke()}
+  ctx.fillStyle='#3b2514';ctx.fillRect(386,40,12,260);ctx.fillRect(240,52,300,10);
+  const bil=Math.sin(t*2.2)*4;ctx.fillStyle='#efe6cf';ctx.beginPath();ctx.moveTo(250,62);ctx.lineTo(530,62);ctx.quadraticCurveTo(548+bil,160,520,262);ctx.lineTo(260,262);ctx.quadraticCurveTo(236+bil,160,250,62);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(90,70,40,.25)';ctx.lineWidth=2;for(let y=90;y<262;y+=44){ctx.beginPath();ctx.moveTo(254,y);ctx.lineTo(526,y);ctx.stroke()}
+  const H=[[300,110],[350,170],[440,120],[470,200],[320,225],[430,235]],tp=i=>.8+i*.33;
+  H.forEach((h,i)=>{const done=t>=tp(i)+.3;
+    if(!done){ctx.fillStyle='#2a1a0e';ctx.beginPath();ctx.arc(h[0],h[1],10,0,TAU);ctx.fill();ctx.strokeStyle='#a8905f';ctx.lineWidth=2;ctx.stroke()}
+    else{ctx.fillStyle='#b9722f';ctx.fillRect(h[0]-14,h[1]-14,28,28);ctx.strokeStyle='#5a3a1a';ctx.lineWidth=1.5;ctx.setLineDash([4,3]);ctx.strokeRect(h[0]-12,h[1]-12,24,24);ctx.setLineDash([])}});
+  const walk=Math.min(1,t/.8),px=170+walk*125,bob=t<.8?Math.abs(Math.sin(t*18))*4:0,work=t>=.8&&t<3.2,cheer=t>=3.2;
+  const ci=Math.min(5,Math.max(0,Math.floor((t-.8)/.33))),th=H[ci];
+  ctx.save();ctx.translate(px,296-bob);
+  ctx.fillStyle='#2a2f3a';ctx.fillRect(-12,-52,10,52);ctx.fillRect(2,-52,10,52);ctx.fillStyle='#111';ctx.fillRect(-15,-7,14,7);ctx.fillRect(1,-7,15,7);
+  ctx.fillStyle='#f4f0e6';ctx.fillRect(-17,-112,34,62);ctx.fillStyle='#c0392b';for(let y=-108;y<-52;y+=14)ctx.fillRect(-17,y,34,6);
+  ctx.fillStyle='#e0b08a';ctx.beginPath();ctx.arc(0,-126,13,0,TAU);ctx.fill();
+  ctx.fillStyle='#c0392b';ctx.beginPath();ctx.arc(0,-129,14,Math.PI,0);ctx.fill();ctx.fillRect(-15,-131,30,6);ctx.beginPath();ctx.moveTo(12,-128);ctx.lineTo(26,-122);ctx.lineTo(14,-120);ctx.fill();
+  ctx.fillStyle='#111';ctx.fillRect(4,-129,3,3);ctx.strokeStyle='#7a3a22';ctx.lineWidth=2;ctx.beginPath();if(cheer)ctx.arc(1,-121,5,.1,Math.PI-.1);else{ctx.moveTo(-3,-119);ctx.lineTo(5,-119)}ctx.stroke();
+  let hx,hy;if(work){hx=th[0]-px+Math.sin(t*16)*5;hy=th[1]-296+bob+Math.cos(t*16)*5}else if(cheer){hx=34;hy=-148}else{hx=24;hy=-60}
+  ctx.strokeStyle='#f4f0e6';ctx.lineWidth=10;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(12,-104);ctx.lineTo(hx,hy);ctx.stroke();
+  ctx.fillStyle='#e0b08a';ctx.beginPath();ctx.arc(hx,hy,7,0,TAU);ctx.fill();
+  if(work){ctx.strokeStyle='#d8dde3';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(hx+12,hy-9);ctx.stroke();ctx.strokeStyle='#ffd23f';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(hx+12,hy-9);ctx.quadraticCurveTo(hx+30,hy+10,hx+8,hy+30);ctx.stroke()}
+  ctx.restore();
+  if(cheer)for(let q=0;q<8;q++){const f=((t-3.2)*1.4+q/8)%1;ctx.fillStyle='rgba(255,230,120,'+(1-f).toFixed(2)+')';ctx.fillRect(320+q*28,160-f*90,4,4)}
+  ctx.fillStyle='#000';ctx.fillRect(0,0,VW,28);ctx.fillRect(0,332,VW,28);
+  ctx.fillStyle=Math.floor(t*2)%2?'#ff3b3b':'#7a1a1a';ctx.beginPath();ctx.arc(18,14,5,0,TAU);ctx.fill();
+  ctx.fillStyle='#fff';ctx.textAlign='left';ctx.font='700 13px system-ui';ctx.fillText('PIRATENNEST',30,19);
+  ctx.textAlign='center';ctx.font='800 16px system-ui';ctx.fillText(t<.8?'Piraat haast zich naar de mast…':t<2.9?'🪡 Kogelgaten in het zeil worden gedicht…':'✔ Zeil is weer heel!',VW/2,352);
+  ctx.fillStyle='#ffffff40';ctx.fillRect(0,357,VW,3);ctx.fillStyle='#ffb703';ctx.fillRect(0,357,VW*clamp(t/4,0,1),3);
+  const vg=ctx.createRadialGradient(VW/2,VH/2,VH*.3,VW/2,VH/2,VW*.62);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.55)');ctx.fillStyle=vg;ctx.fillRect(0,0,VW,VH);
+  const fa=t<.25?1-t/.25:t>3.7?(t-3.7)/.3:0;if(fa>0){ctx.fillStyle='rgba(0,0,0,'+clamp(fa,0,1).toFixed(2)+')';ctx.fillRect(0,0,VW,VH)}
+  ctx.restore();
+}
 function drawRepair(t){
+  if(PM())return drawSailRepair(t);
   ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#000';ctx.fillRect(0,0,cw,ch);
   const VW=640,VH=360,k2=Math.min(cw/VW,ch/VH),ox=(cw-VW*k2)/2,oy2=(ch-VH*k2)/2,run=t>2.9,rt=Math.max(0,t-2.9);
   ctx.save();ctx.translate(ox,oy2);ctx.scale(k2,k2);ctx.beginPath();ctx.rect(0,0,VW,VH);ctx.clip();
@@ -699,12 +739,12 @@ function hud(){
   ctx.save();ctx.translate(0,dy);
   const bar=(y,v,col,lab)=>{const bw=120;ctx.fillStyle='#0008';ctx.fillRect(rx-bw,y,bw,10);ctx.fillStyle=col;ctx.fillRect(rx-bw,y,bw*clamp(v,0,1),10);ctx.font='700 9px system-ui';ctx.fillStyle='#fff';ctx.textAlign='right';ctx.fillText(lab,rx-bw-5,y+9)};
   bar(46,sh.hull/100,sh.hull<30?'#ff4d4d':'#7dff9a','ROMP');
-  if(shMax()>0)bar(62,sh.shield/shMax(),sh.shF>0?'#ffffff':'#4fd8ff','SCHILD');bar(78,sh.en/3,sh.sprint>0?'#ff7a59':'#ffd166','KRACHT');bar(92,1-sh.stress/100,sh.broken?'#ff4d4d':sh.stress>60?'#ffb703':'#7dff9a','MOTOR');
+  if(shMax()>0)bar(62,sh.shield/shMax(),sh.shF>0?'#ffffff':'#4fd8ff','SCHILD');bar(78,sh.en/3,sh.sprint>0?'#ff7a59':'#ffd166','KRACHT');bar(92,1-sh.stress/100,sh.broken?'#ff4d4d':sh.stress>60?'#ffb703':'#7dff9a',PM()?'ZEIL':'MOTOR');
   ctx.font='700 11px system-ui';ctx.fillStyle='#fff';ctx.fillText('Level '+G.level+(PM()?' · gekaapt ':' · levering ')+G.lvDeliv+'/'+goal(),rx,118);ctx.fillText(mainType().n+' · '+pirates.length+(PM()?' marine':' piraten'),rx,132);
   ctx.restore();
   if(lines.length){ctx.textAlign='left';ctx.font='700 13px system-ui';ctx.fillStyle='#000b';ctx.fillRect(pnx,pny,ptw,pnh);lines.forEach((t2,i)=>{ctx.fillStyle=i?'#ffd166':'#fff';ctx.fillText(t2,pnx+8,pny+17+i*18)})}
   ctx.textAlign='right';if(G.warn&&Math.floor(G.t*4)%2===0){ctx.font='800 18px system-ui';ctx.fillStyle='#ff4d4d';ctx.fillText((PM()?'⚓ MARINE!':'☠ PIRATEN!'),rx,146+dy)}
-  if(sh.broken&&Math.floor(G.t*3)%2===0){ctx.font='800 14px system-ui';ctx.fillStyle='#ffb703';ctx.fillText('⚠ MOTORPANNE – naar een haven!',rx,168+dy)}
+  if(sh.broken&&Math.floor(G.t*3)%2===0){ctx.font='800 14px system-ui';ctx.fillStyle='#ffb703';ctx.fillText(PM()?'⚠ ZEIL STUK – naar een haven!':'⚠ MOTORPANNE – naar een haven!',rx,168+dy)}
   ctx.restore();ctx.textAlign='center';
   if(tr){ctx.globalAlpha=clamp(G.toastT,0,1);ctx.font='700 '+tr.fs+'px system-ui';ctx.fillStyle='rgba(0,0,0,.62)';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(tr.x,tr.y,tr.w,tr.h,9);else ctx.rect(tr.x,tr.y,tr.w,tr.h);ctx.fill();ctx.fillStyle='#fff';ctx.textAlign='center';tr.lines.forEach((t,k)=>ctx.fillText(t,tr.x+tr.w/2,tr.y+7+(k+1)*(tr.fs+5)-3));ctx.globalAlpha=1}
   if(sh.hit>0){const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,Math.max(W,H)*.7);g.addColorStop(0,'rgba(200,0,0,0)');g.addColorStop(1,'rgba(200,0,0,.45)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
