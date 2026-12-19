@@ -27,8 +27,13 @@ small{display:block;margin-top:14px;opacity:.6}
 .row button{min-width:84px;padding:9px 12px;border:0;border-radius:10px;background:#ffb703;color:#222;font-weight:800}
 .row button:disabled{background:#ffffff33;color:#fff8}
 .pips{color:#ffd166;letter-spacing:2px}
-#shop{align-items:center;overflow:hidden}#shop .box{margin:0;max-width:min(96vw,430px)}#shop .row{padding:6px 10px;margin:5px 0;gap:8px}#shop .row small{font-size:11px;line-height:1.25;display:block}#shop .row button{min-width:84px;padding:7px 10px;white-space:nowrap}#shop h1{margin:0}
-@media (orientation:landscape){#shopList{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}#shop .box{width:min(96vw,780px)}}
+#shop .box{position:fixed;inset:8px 10px 44px 10px;max-width:none;width:auto;padding:0;margin:0;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto minmax(0,1fr);text-align:left;align-items:baseline}
+#shop h1{font-size:26px!important;margin:0 2px 4px}#shopMoney{margin:0 2px 4px!important;font-size:18px!important}
+#shopList{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(0,1fr);gap:8px;align-self:stretch;min-height:0}
+@media (orientation:portrait){#shopList{grid-template-columns:1fr}}
+#shop .row{margin:0;padding:8px 12px;gap:10px}#shop .row b{font-size:16px}#shop .row .pips{font-size:12px}#shop .row small{display:block;margin:3px 0 0;opacity:.75;font-size:12px;line-height:1.3}
+#shop .row button{min-width:84px;flex-shrink:0;font-size:13px;padding:8px 12px;white-space:nowrap}
+#shopClose{position:fixed;right:12px;bottom:8px;margin:0!important;font-size:13px!important;font-weight:700;padding:6px 16px!important}
 .mode{background:#ffffff14;border-radius:14px;padding:12px;margin:8px 0;text-align:left}.mode b{font-size:18px;display:block}.mode span{display:block;font-size:13px;opacity:.85;margin:4px 0 10px;line-height:1.4}.mode .go{font-size:16px;padding:9px 24px}.ov{overflow:auto;align-items:flex-start}.box{margin:auto;box-sizing:border-box}
 #menu .box{max-width:600px}.modes{width:min(94vw,580px);display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.modes .mode{flex:1 1 220px;max-width:280px;margin:4px 0}
 @media (orientation:landscape) and (max-height:560px){
@@ -59,7 +64,7 @@ small{display:block;margin-top:14px;opacity:.6}
 </div></div>
 <div class="ov" id="shop" style="display:none"><div class="box">
   <h1 style="font-size:32px">WERF</h1><div id="shopMoney" style="font-size:20px;font-weight:700;margin:6px 0"></div>
-  <div id="shopList"></div><button class="go" id="shopClose" style="margin-top:8px">Sluiten</button>
+  <div id="shopList"></div><button class="go" id="shopClose">Sluiten</button>
 </div></div>
 <div class="ov" id="menu" style="display:none"><div class="box">
   <h1>EILANDVAARDER</h1>
@@ -274,12 +279,10 @@ const shopEl=document.getElementById('shop'),shopList=document.getElementById('s
 function pips(n){const cap=lvCap();return '●'.repeat(n)+'○'.repeat(Math.max(0,cap-n))+'·'.repeat(10-cap)}
 function renderShop(){document.getElementById('shopMoney').textContent='Saldo: $'+G.money;
   const lockU=PM()&&G.wanted>0&&sh.docked&&!sh.docked.pirate;
-  const rp=sh.stress>0?'<div class="row"><div><b>'+(PM()?'🪡 Zeil repareren':'🔧 Monteur')+'</b><br><small style="margin:0;opacity:.7">'+(PM()?'Kogelgaten in het zeil: ':'Motorschade: ')+Math.round(sh.stress)+'% – blijft tot reparatie (gratis)</small></div><button data-k="repair">REPAREER</button></div>':'';
-  const hd=(PM()&&sh.docked&&sh.docked.pirate&&G.wanted>0&&G.state==='play')?'<div class="row"><div><b>🏴 Onderduiken</b><br><small style="margin:0;opacity:.7">Schuil 8 s in het nest – daarna word je niet meer gezocht</small></div><button data-k="hide">DUIK ONDER</button></div>':'';
-  shopList.innerHTML=hd+rp+Object.keys(UP).map(k=>{const u=UP[k],l=lv[k],mx=l>=lvCap(),c=mx?0:upCost(k,l),need=Math.ceil((l+1-3)/2)+1;return '<div class="row"><div><b>'+(PM()&&k==='speed'?'⛵ Zeilen':u.ic+' '+u.n)+'</b> <span class="pips">'+pips(l)+'</span><br><small style="margin:0;opacity:.7">'+u.d+'</small></div><button data-k="'+k+'" '+(mx||lockU||G.money<c?'disabled':'')+'>'+(lockU?'🔒':mx?(l>=10?'MAX':'🔒 Lvl '+need):'$'+c)+'</button></div>'}).join('')}
-function fitShop(){const bx=shopEl.firstElementChild;if(!bx)return;bx.style.transform='';const s2=Math.min(1,(innerHeight-8)/bx.offsetHeight,(innerWidth-8)/bx.offsetWidth);if(s2<1)bx.style.transform='scale('+s2.toFixed(3)+')'}
-addEventListener('resize',()=>{if(G.shop)fitShop()});
-function openShop(){if((G.state!=='play'&&G.state!=='lvl')||!sh.docked)return;G.shop=true;shopEl.style.display='flex';renderShop();fitShop()}
+  const rp=sh.stress>0?'<div class="row"><div><b>'+(PM()?'🪡 Zeil repareren':'🔧 Monteur')+'</b><small>'+(PM()?'Kogelgaten in het zeil: ':'Motorschade: ')+Math.round(sh.stress)+'% – blijft tot reparatie (gratis)</small></div><button data-k="repair">REPAREER</button></div>':'';
+  const hd=(PM()&&sh.docked&&sh.docked.pirate&&G.wanted>0&&G.state==='play')?'<div class="row"><div><b>🏴 Onderduiken</b><small>Schuil 8 s in het nest – daarna word je niet meer gezocht</small></div><button data-k="hide">DUIK ONDER</button></div>':'';
+  shopList.innerHTML=hd+rp+Object.keys(UP).map(k=>{const u=UP[k],l=lv[k],mx=l>=lvCap(),c=mx?0:upCost(k,l),need=Math.ceil((l+1-3)/2)+1;return '<div class="row"><div><b>'+(PM()&&k==='speed'?'⛵ Zeilen':u.ic+' '+u.n)+'</b> <span class="pips">'+pips(l)+'</span><small>'+u.d+'</small></div><button data-k="'+k+'" '+(mx||lockU||G.money<c?'disabled':'')+'>'+(lockU?'🔒':mx?(l>=10?'MAX':'🔒 Lvl '+need):'$'+c)+'</button></div>'}).join('')}
+function openShop(){if((G.state!=='play'&&G.state!=='lvl')||!sh.docked)return;G.shop=true;shopEl.style.display='flex';renderShop()}
 function closeShop(){G.shop=false;shopEl.style.display='none'}
 function buy(k){if(k==='hide'){if(PM()&&sh.docked&&sh.docked.pirate&&G.wanted>0&&G.state==='play'){closeShop();startHide()}return}
   if(k==='repair'){if(sh.docked&&sh.stress>0){if(G.state==='play'){closeShop();startRepair()}else{sh.stress=0;sh.broken=false;toast(PM()?'🪡 Zeil gerepareerd!':'🔧 Motor gerepareerd!',2.5);beep(660,.15);renderShop()}}return}
@@ -333,12 +336,17 @@ function updMist(dt){const M=G.mist;
   if(!M){G.mistIn-=dt;G.mistI=0;if(G.mistIn<=0&&!G.storm){const a=Math.random()*TAU,d=900+Math.random()*600;let x=sh.x+Math.cos(a)*d,y=sh.y+Math.sin(a)*d;if(!inW(x,y,300)){const dx=x-WS/2,dy=y-WS/2,dd=Math.hypot(dx,dy),R=WS/2-300;x=WS/2+dx/dd*R;y=WS/2+dy/dd*R}
       const ta=Math.atan2(sh.y-y,sh.x-x);G.mist={x,y,r:750+Math.random()*350,vx:Math.cos(ta)*14,vy:Math.sin(ta)*14,age:0,life:50};toast('🌫 Dichte mist op komst – zicht beperkt',3.5)}}
   else{M.age+=dt;M.x+=M.vx*dt;M.y+=M.vy*dt;const al=Math.max(0,Math.min(1,M.age/6,(M.life-M.age)/6));G.mistI=al*clamp((M.r-Math.hypot(sh.x-M.x,sh.y-M.y))/(M.r*.3),0,1);if(M.age>=M.life){G.mist=null;G.mistI=0;G.mistIn=70+Math.random()*60}}}
-const pcX=p=>p.dx+Math.cos(p.a+Math.PI/2)*58,pcY=p=>p.dy+Math.sin(p.a+Math.PI/2)*58;
-function portDefense(dt){const p=sh.docked;if(!p||(PM()&&(!p.pirate||G.wanted<1)))return;
-  p.cd=(p.cd||0)-dt;let t=null,bd=480;for(const e of pirates){if(e.sunk>0)continue;const d=Math.hypot(e.x-pcX(p),e.y-pcY(p));if(d<bd){bd=d;t=e}}
-  if(!t)return;const lead=bd/380,a=Math.atan2(t.y+Math.sin(t.a)*t.v*lead-pcY(p),t.x+Math.cos(t.a)*t.v*lead-pcX(p));p.aim=a;
-  if(p.cd>0)return;p.cd=1.6;balls.push({x:pcX(p)+Math.cos(a)*24,y:pcY(p)+Math.sin(a)*24,vx:Math.cos(a)*380,vy:Math.sin(a)*380,l:1.4,d:9,own:1,pt:1});
-  beep(130,.1,'square',.05);parts.push({x:pcX(p)+Math.cos(a)*28,y:pcY(p)+Math.sin(a)*28,r:6,l:.4,m:.4,g:14,c:'200,200,200'})}
+function pcPos(p){if(p.cx==null){const o=p.isl,a2=p.a+.16,r=rAt(o,a2)-34;p.cx=o.x+Math.cos(a2)*r;p.cy=o.y+Math.sin(a2)*r}}
+const pcX=p=>(pcPos(p),p.cx),pcY=p=>(pcPos(p),p.cy);
+const inOwn=(x,y,o)=>Math.hypot(x-o.x,y-o.y)<rAt(o,Math.atan2(y-o.y,x-o.x));
+function seaClear(p,tx,ty){const x0=pcX(p),y0=pcY(p),d=Math.hypot(tx-x0,ty-y0),n=Math.ceil(d/25);let left=false;
+  for(let i=1;i<=n;i++){const x=x0+(tx-x0)*i/n,y=y0+(ty-y0)*i/n;if(inOwn(x,y,p.isl)){if(left||i*d/n>170)return false;continue}left=true;if(islandHit(x,y,0))return false}return true}
+function portDefense(dt){for(const p of ports){if(PM()&&(!p.pirate||G.wanted<1))continue;
+  if(Math.hypot(sh.x-p.dx,sh.y-p.dy)>700)continue;
+  p.cd=(p.cd||0)-dt;if(p.cd>0)continue;let t=null,bd=800;for(const e of pirates){if(e.sunk>0)continue;const d=Math.hypot(e.x-pcX(p),e.y-pcY(p));if(d<bd&&seaClear(p,e.x,e.y)){bd=d;t=e}}
+  if(!t)continue;const lead=bd/520,a=Math.atan2(t.y+Math.sin(t.a)*t.v*lead-pcY(p),t.x+Math.cos(t.a)*t.v*lead-pcX(p));p.aim=a;
+  p.cd=1.4;balls.push({x:pcX(p)+Math.cos(a)*24,y:pcY(p)+Math.sin(a)*24,vx:Math.cos(a)*520,vy:Math.sin(a)*520,l:1.65,d:11,own:1,pt:1,ing:1,from:p});
+  beep(130,.1,'square',.05);parts.push({x:pcX(p)+Math.cos(a)*28,y:pcY(p)+Math.sin(a)*28,r:6,l:.4,m:.4,g:14,c:'200,200,200'})}}
 function updShip(dt,I){
   const mag=Math.min(1,Math.hypot(I.x,I.y)),load=(1-.1*used()/capacity())*(sh.broken?.5:1-.004*sh.stress)*seaFactor();
   if(!I.sp)sh.sprintLock=0;
@@ -417,7 +425,7 @@ function updPirate(p,dt){
   const dx=sh.x-p.x,dy=sh.y-p.y,d=Math.hypot(dx,dy),safe=safeNear(sh.x,sh.y)||G.state!=='play'||(PM()&&G.wanted===0);
   let want=p.a,spd=95;
   if(p.flee>0){p.flee-=dt;want=Math.atan2(-dy,-dx);spd=pirSpeed(p.type)+10;p.chase=false}
-  else if(!safe&&(d<(PM()?CFG.seen:700)||(p.chase&&d<(PM()?CFG.seen*1.7:1150)))){p.chase=true;want=Math.atan2(dy,dx);spd=pirSpeed(p.type)}
+  else if(!safe&&!(p.scare>0)&&(d<(PM()?CFG.seen:700)||(p.chase&&d<(PM()?CFG.seen*1.7:1150)))){p.chase=true;want=Math.atan2(dy,dx);spd=pirSpeed(p.type)}
   else{p.chase=false;if(!p.wp||Math.hypot(p.wp.x-p.x,p.wp.y-p.y)<140){p.wp=rndW(200)}want=Math.atan2(p.wp.y-p.y,p.wp.x-p.x)}
   for(const q of ports){if(PM()&&G.wanted>1&&!q.pirate)continue;const pd=Math.hypot(p.x-q.dx,p.y-q.dy);if(pd<330){want=Math.atan2(p.y-q.dy,p.x-q.dx);spd=130;p.flee=Math.max(p.flee,0)}}
   const lx=p.x+Math.cos(p.a)*85,ly=p.y+Math.sin(p.a)*85,h=islandHit(lx,ly,40);
@@ -476,12 +484,13 @@ function update(dt){
     else if(!seen&&G.unseenT>=CFG.cool){G.unseenT=0;G.heat=Math.min(G.heat,[0,1.5,7,14][G.wanted]-.01)}
     updWanted();
     if(pirates.length>pirTarget()){let fi=-1,fd=1500;pirates.forEach((p,i)=>{const dd=Math.hypot(p.x-sh.x,p.y-sh.y);if(dd>fd){fd=dd;fi=i}});if(fi>=0)pirates.splice(fi,1)}}
-  for(const p of pirates){p.hitT=Math.max(0,p.hitT-dt);p.ramCd=Math.max(0,p.ramCd-dt)}sh.shF=Math.max(0,sh.shF-dt);
+  for(const p of pirates){p.scare=Math.max(0,(p.scare||0)-dt);p.hitT=Math.max(0,p.hitT-dt);p.ramCd=Math.max(0,p.ramCd-dt)}sh.shF=Math.max(0,sh.shF-dt);
   if(!PM())for(const p of ports){if(p.cargo.length<3){p.t-=dt;if(p.t<=0){newCargo(p);p.t=rr(3,7)}}}
   for(let k=balls.length-1;k>=0;k--){const b=balls[k];b.l-=dt;b.x+=b.vx*dt;b.y+=b.vy*dt;
-    if(b.own){let hit=false;for(const p of pirates){if(p.sunk>0)continue;if(Math.hypot(b.x-p.x,b.y-p.y)<24*p.type.size){p.hp-=b.d;p.hitT=.15;hit=true;for(let i=0;i<5;i++)parts.push({x:b.x,y:b.y,r:3,l:.5,m:.5,g:12,c:'255,170,60'});beep(200,.08,'square',.04);if(p.hp<=0)sinkPirate(p);break}}
+    if(b.ing&&!inOwn(b.x,b.y,b.from.isl))b.ing=0;
+    if(b.own){let hit=false;for(const p of pirates){if(p.sunk>0)continue;if(Math.hypot(b.x-p.x,b.y-p.y)<24*p.type.size){p.hp-=b.d;p.hitT=.15;hit=true;if(b.pt){p.scare=6;p.chase=false;const fx=p.x-pcX(b.from),fy=p.y-pcY(b.from),fd=Math.hypot(fx,fy)||1;p.wp={x:p.x+fx/fd*900,y:p.y+fy/fd*900}}for(let i=0;i<5;i++)parts.push({x:b.x,y:b.y,r:3,l:.5,m:.5,g:12,c:'255,170,60'});beep(200,.08,'square',.04);if(p.hp<=0)sinkPirate(p);break}}
       if(!hit&&PM()&&!b.pt)for(const m of merch){if(m.sunk>0||m.surr)continue;if(Math.hypot(b.x-m.x,b.y-m.y)<26*m.type.size){m.hp-=b.d;m.hitT=.15;m.slow=3;hit=true;for(let i=0;i<5;i++)parts.push({x:b.x,y:b.y,r:3,l:.5,m:.5,g:12,c:'255,170,60'});beep(200,.08,'square',.04);if(m.hp<=m.maxhp*.35)surrender(m);break}}
-      if(hit||b.l<=0||islandHit(b.x,b.y,0))balls.splice(k,1);continue}
+      if(hit||b.l<=0||(!(b.pt&&b.ing)&&islandHit(b.x,b.y,0)))balls.splice(k,1);continue}
     if(G.state==='play'&&Math.hypot(b.x-sh.x,b.y-sh.y)<24){if(b.nv)hurtNavy(b.d||7);else hurtShip(b.d||7);addStress(3);G.shake=7;beep(140,.15,'square',.07);for(let i=0;i<6;i++)parts.push({x:b.x,y:b.y,r:3,l:.6,m:.6,g:14,c:'255,170,60'});balls.splice(k,1);continue}
     if(b.l<=0||islandHit(b.x,b.y,0)){if(b.l>0)parts.push({x:b.x,y:b.y,r:4,l:.5,m:.5,g:12,c:'255,255,255'});balls.splice(k,1)}}
   for(let k=parts.length-1;k>=0;k--){const p=parts[k];p.l-=dt;if(p.l<=0)parts.splice(k,1)}
@@ -730,7 +739,7 @@ function render(){
   for(const p of ports){if(p.dx<l-120||p.dx>r+120||p.dy<t-120||p.dy>b+120)continue;
     const target=PM()?(G.wanted>0?((G.wanted===1||p.pirate)&&sh.stress>0):(sh.cargo.length>0||sh.broken)):sh.cargo.some(c=>c.dest===p)||(freeCap()>0&&p.cargo.some(c=>c.size<=freeCap()))||sh.broken;
     ctx.setLineDash([14,12]);ctx.lineDashOffset=-G.t*18;ctx.strokeStyle=p.pirate?(target?'rgba(224,170,255,.95)':'rgba(190,130,255,.6)'):(PM()&&G.wanted>1)?'rgba(255,80,80,.55)':target?'rgba(255,214,102,.95)':'rgba(255,255,255,.35)';ctx.lineWidth=target?4:2.5;ctx.beginPath();ctx.arc(p.dx,p.dy,95,0,TAU);ctx.stroke();ctx.setLineDash([]);
-    if(!PM()||p.pirate){ctx.save();ctx.translate(pcX(p),pcY(p));ctx.rotate(p.aim==null?p.a+Math.PI/2:p.aim);ctx.fillStyle='#2a2f38';ctx.beginPath();ctx.arc(0,0,9,0,TAU);ctx.fill();ctx.fillStyle='#10131a';ctx.fillRect(2,-3,17,6);ctx.restore()}
+    if(!PM()||p.pirate){ctx.save();ctx.translate(pcX(p),pcY(p));ctx.rotate(p.aim==null?p.a:p.aim);ctx.fillStyle='#2a2f38';ctx.beginPath();ctx.arc(0,0,9,0,TAU);ctx.fill();ctx.fillStyle='#10131a';ctx.fillRect(2,-3,17,6);ctx.restore()}
     if(sh.docked===p&&sh.dockT>0){ctx.strokeStyle='#8dff9b';ctx.lineWidth=7;ctx.beginPath();ctx.arc(p.dx,p.dy,80,-Math.PI/2,-Math.PI/2+TAU*clamp(sh.dockT/1.3,0,1));ctx.stroke()}}
   // sporen
   for(const p of parts){const k=p.l/p.m;ctx.fillStyle='rgba('+p.c+','+(k*.5).toFixed(2)+')';ctx.beginPath();ctx.arc(p.x,p.y,p.r+(1-k)*p.g,0,TAU);ctx.fill()}
